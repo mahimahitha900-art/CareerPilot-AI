@@ -13,6 +13,7 @@ from routers import auth
 from routers import resume
 from routers import jobs
 from routers import interview
+from routers import dashboard
 
 # =====================================================
 # Create Database Tables
@@ -37,26 +38,14 @@ app = FastAPI(
 # frontend running on a different port to access this
 # FastAPI backend.
 
-origins = [
-    "http://localhost:5173",
-    "http://localhost:5174",
-]
-
 app.add_middleware(
     CORSMiddleware,
-
-    # Allow requests only from the frontend URLs above
-    allow_origins=origins,
-
-    # Allow cookies and authentication headers
+    allow_origin_regex=r"http://(localhost|127\.0\.0\.1):\d+",
     allow_credentials=True,
-
-    # Allow all HTTP methods (GET, POST, PUT, DELETE...)
     allow_methods=["*"],
-
-    # Allow all request headers
     allow_headers=["*"],
 )
+
 
 # =====================================================
 # Register API Routers
@@ -76,6 +65,9 @@ app.include_router(jobs.router)
 
 # Interview Schema APIs
 app.include_router(interview.router)
+
+# Dasboard
+app.include_router(dashboard.router)
 
 
 # =====================================================
