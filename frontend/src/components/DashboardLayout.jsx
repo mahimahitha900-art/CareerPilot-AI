@@ -1,69 +1,34 @@
-// ======================================================
-// DashboardLayout.jsx
-// Common layout used by all authenticated pages.
-//
-// Purpose:
-// - Displays the Top Navigation Bar
-// - Displays the Sidebar
-// - Provides a content area for each page
-//
-// This layout will be reused by:
-// Dashboard
-// Resume
-// Jobs
-// Interview
-// Analytics
-// Profile
-// ======================================================
-
+import { useState } from "react";
 import { Box } from "@mui/material";
 
-// Reusable Components
-import Sidebar from "./Sidebar";
+import Sidebar, { drawerWidth } from "./Sidebar";
 import Topbar from "./Topbar";
 
 function DashboardLayout({ children }) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
   return (
-    <Box sx={{ display: "flex" }}>
+    <Box sx={{ display: "flex", minHeight: "100vh", bgcolor: "#f5f5f5" }}>
+      <Sidebar
+        mobileOpen={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+      />
 
-      {/* ======================================================
-          Sidebar Navigation
-          ====================================================== */}
-      <Sidebar />
-
-      {/* ======================================================
-          Right Side of the Screen
-          Contains:
-          - Topbar
-          - Page Content
-          ====================================================== */}
       <Box
+        component="main"
         sx={{
           flexGrow: 1,
+          width: { xs: "100%", md: `calc(100% - ${drawerWidth}px)` },
           minHeight: "100vh",
           bgcolor: "#f5f5f5",
         }}
       >
+        <Topbar onMenuClick={() => setMobileOpen((prev) => !prev)} />
 
-        {/* Top Navigation Bar */}
-        <Topbar />
-
-        {/* ======================================================
-            Dynamic Page Content
-
-            "children" represents whichever page is currently
-            being displayed (Dashboard, Resume, Jobs, etc.)
-            ====================================================== */}
-        <Box
-          sx={{
-            p: 4,
-          }}
-        >
+        <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
           {children}
         </Box>
-
       </Box>
-
     </Box>
   );
 }

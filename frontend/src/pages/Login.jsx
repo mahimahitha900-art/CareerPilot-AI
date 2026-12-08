@@ -1,20 +1,9 @@
-// ======================================================
-// Login.jsx
-// Login page for CareerPilot AI
-// Handles user authentication using FastAPI backend
-// ======================================================
-
-// React Hooks
 import { useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/useAuth";
 
-// Used to navigate between pages after successful login
-import { useNavigate } from "react-router-dom";
-
-// Axios instance for calling backend APIs
-import api from "../api/api";
-
-// Material UI Components
 import {
+  Alert,
   Box,
   Button,
   Card,
@@ -22,108 +11,69 @@ import {
   Container,
   TextField,
   Typography,
-  Alert,
 } from "@mui/material";
 
+function formatApiError(err, fallback) {
+  const detail = err.response?.data?.detail;
+  if (Array.isArray(detail)) {
+    return detail.map((d) => d.msg).join(", ") || fallback;
+  }
+  return detail || fallback;
+}
+
 function Login() {
-
-  // ======================================================
-  // State Variables
-  // ======================================================
-
-  // Stores email entered by the user
   const [email, setEmail] = useState("");
-
-  // Stores password entered by the user
   const [password, setPassword] = useState("");
-
-  // Shows loading state while waiting for backend response
   const [loading, setLoading] = useState(false);
-
-  // Stores login error message
   const [error, setError] = useState("");
 
-  // Used to redirect user to another page
   const navigate = useNavigate();
+  const { login, isAuthenticated, loading: authLoading } = useAuth();
 
+  if (!authLoading && isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
-  // ======================================================
-  // Login Function
-  // Sends login request to FastAPI backend
-  // ======================================================
-
-  const handleLogin = async () => {
-
-    // Show loading animation
-    setLoading(true);
-
-    // Clear previous error message
+  const handleLogin = async (e) => {
+    e.preventDefault();
     setError("");
 
+    if (!email.trim() || !password) {
+      setError("Please enter your email and password.");
+      return;
+    }
+
+    setLoading(true);
     try {
-
-      // Send email and password to backend
-      const response = await api.post("/auth/login", {
-        email: email,
-        password: password,
-      });
-
-      // Save JWT token in browser storage
-      // This token will be used for future authenticated API requests
-      localStorage.setItem(
-        "access_token",
-        response.data.access_token
-      );
-
-      // Redirect user to Dashboard
+      await login(email.trim(), password);
       navigate("/dashboard");
-
     } catch (err) {
-
-      // Display backend error message
-      setError(
-        err.response?.data?.detail ||
-        "Login failed"
-      );
-
+      setError(formatApiError(err, "Login failed. Please check your credentials."));
     } finally {
-
-      // Stop loading animation
       setLoading(false);
-
     }
   };
 
-
-  // ======================================================
-  // User Interface
-  // ======================================================
-
   return (
     <Container maxWidth="sm">
-
       <Box
         sx={{
-          height: "100vh",
+          minHeight: "100vh",
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
         }}
       >
-
         <Card
           sx={{
             width: "100%",
+            maxWidth: 500,
             p: 2,
             borderRadius: 3,
             boxShadow: 5,
           }}
         >
-
           <CardContent>
-
-            {/* Project Title */}
-
             <Typography
               variant="h4"
               align="center"
@@ -133,90 +83,70 @@ function Login() {
               CareerPilot AI
             </Typography>
 
-            {/* Subtitle */}
-
             <Typography
               variant="subtitle1"
               align="center"
               color="text.secondary"
-              mb={3}
+              sx={{ mb: 3 }}
             >
               Sign in to continue
             </Typography>
 
+            <form onSubmit={handleLogin}>
+              <TextField
+                fullWidth
+                label="Email"
+                type="email"
+                margin="normal"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
 
-            {/* Email Input */}
+              <TextField
+                fullWidth
+                label="Password"
+                type="password"
+                margin="normal"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
 
-            <TextField
-              fullWidth
-              label="Email"
-              type="email"
-              margin="normal"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-
-
-            {/* Password Input */}
-
-            <TextField
-              fullWidth
-              label="Password"
-              type="password"
-              margin="normal"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-
-
-            {/* Show login error */}
-
-            {
-              error && (
+              {error && (
                 <Alert severity="error" sx={{ mt: 2 }}>
                   {error}
                 </Alert>
-              )
-            }
+              )}
 
+              <Button
+                type="submit"
+                fullWidth
+                variant="contained"
+                size="large"
+                sx={{ mt: 3 }}
+                disabled={loading}
+              >
+                {loading ? "Logging in..." : "Login"}
+              </Button>
+            </form>
 
-            {/* Login Button */}
-
-            <Button
-              fullWidth
-              variant="contained"
-              size="large"
-              sx={{ mt: 3 }}
-
-              // Call login function when clicked
-              onClick={handleLogin}
-
-              // Disable button while login request is processing
-              disabled={loading}
-            >
-
-              {/* Change button text while loading */}
-
-              {loading ? "Logging in..." : "Login"}
-
-            </Button>
-
-
-            {/* Register Message */}
-
-            <Typography
-              align="center"
-              sx={{ mt: 3 }}
-            >
-              Don't have an account?
+            <Typography align="center" sx={{ mt: 3 }}>
+              Don&apos;t have an account?{" "}
+              <Link
+                to="/register"
+                style={{
+                  textDecoration: "none",
+                  color: "#1976d2",
+                  fontWeight: "bold",
+                }}
+              >
+                Register
+              </Link>
             </Typography>
-
           </CardContent>
-
         </Card>
-
       </Box>
-
     </Container>
   );
 }
